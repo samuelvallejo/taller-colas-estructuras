@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Technical Support Desk - FIFO Queue</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg: #0D1B2A;
+    --panel: #142943;
+    --panel-raised: #1B3552;
+    --border: #274a6b;
+    --text: #EAF0F6;
+    --text-muted: #8098B0;
+    --amber: #F2A93B;
+    --teal: #4FA593;
+    --coral: #E2604C;
+    --blue: #5B8DBE;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0;
+    padding:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+  }
+
+  body{
+    padding:40px 20px 80px;
+  }
+
+  .wrap{
+    max-width:880px;
+    margin:0 auto;
+  }
+
+  .kicker{
+    color:var(--amber);
+    font-size:13px;
+    letter-spacing:0.02em;
+    margin-bottom:10px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 4vw, 40px);
+    line-height:1.1;
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+
+  .lede{
+    color:var(--text-muted);
+    font-size:16px;
+    line-height:1.6;
+    max-width:60ch;
+    margin:0 0 36px;
+  }
+
+  section{ margin-bottom:36px; }
+
+  .section-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-bottom:12px;
+  }
+
+  .desk{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:26px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    flex-wrap:wrap;
+  }
+
+  .desk-info{
+    display:flex;
+    align-items:center;
+    gap:22px;
+  }
+
+  .ticket-number{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:44px;
+    color:var(--teal);
+    line-height:1;
+    min-width:88px;
+  }
+
+  .desk-details{ display:flex; flex-direction:column; gap:4px; }
+
+  .desk-customer{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:19px;
+  }
+
+  .desk-subject{
+    color:var(--text-muted);
+    font-size:14px;
+  }
+
+  .desk-empty{
+    color:var(--text-muted);
+    font-size:15px;
+    line-height:1.5;
+  }
+
+  button{
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    border:none;
+    border-radius:8px;
+    padding:13px 20px;
+    cursor:pointer;
+    transition:transform 0.12s ease, opacity 0.12s ease;
+  }
+  button:active{ transform:scale(0.97); }
+  button:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .btn-primary{
+    background:var(--amber);
+    color:#231404;
+  }
+  .btn-primary:hover:not(:disabled){ opacity:0.9; }
+
+  .btn-secondary{
+    background:var(--panel-raised);
+    color:var(--text);
+    border:1px solid var(--border);
+  }
+  .btn-secondary:hover{ background:#22405e; }
+
+  @keyframes enter{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .anim-enter{ animation:enter 0.35s ease; }
+
+  .line-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:12px;
+  }
+
+  .line-direction{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--text-muted);
+  }
+
+  .line{
+    display:flex;
+    gap:22px;
+    overflow-x:auto;
+    padding:10px 4px 18px;
+  }
+
+  .line-empty{
+    color:var(--text-muted);
+    font-size:14px;
+    padding:18px 0;
+    border-top:1px dashed var(--border);
+  }
+
+  .ticket{
+    position:relative;
+    flex:0 0 auto;
+    background:var(--panel-raised);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 18px;
+    min-width:128px;
+  }
+
+  .ticket::before, .ticket::after{
+    content:'';
+    position:absolute;
+    width:12px;
+    height:12px;
+    background:var(--bg);
+    border-radius:50%;
+    top:50%;
+    transform:translateY(-50%);
+  }
+  .ticket::before{ left:-6px; }
+  .ticket::after{ right:-6px; }
+
+  .ticket.next-up{
+    border-color:var(--amber);
+    box-shadow:0 0 0 1px var(--amber);
+  }
+
+  .ticket-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:22px;
+    color:var(--amber);
+    margin-bottom:6px;
+  }
+
+  .ticket-customer{
+    font-size:13px;
+    font-weight:600;
+    margin-bottom:2px;
+    white-space:nowrap;
+  }
+
+  .ticket-subject{
+    font-size:12px;
+    color:var(--text-muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    max-width:150px;
+  }
+
+  .chip{
+    display:inline-block;
+    margin-top:8px;
+    font-size:11px;
+    font-family:'IBM Plex Mono', monospace;
+    padding:2px 7px;
+    border-radius:5px;
+  }
+  .chip.high{ background:rgba(226,96,76,0.18); color:var(--coral); }
+  .chip.medium{ background:rgba(242,169,59,0.18); color:var(--amber); }
+  .chip.low{ background:rgba(91,141,190,0.18); color:var(--blue); }
+
+  .form-panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:24px 26px;
+  }
+
+  .form-title{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:17px;
+    margin:0 0 16px;
+  }
+
+  .form-grid{
+    display:grid;
+    grid-template-columns:1.2fr 1.6fr 0.9fr auto;
+    gap:12px;
+    align-items:end;
+  }
+
+  @media (max-width:700px){
+    .form-grid{ grid-template-columns:1fr; }
+  }
+
+  label{
+    display:block;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-bottom:6px;
+  }
+
+  input, select{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:8px;
+    padding:11px 12px;
+    font-size:14px;
+    font-family:'Inter', sans-serif;
+  }
+  input:focus, select:focus{
+    outline:2px solid var(--amber);
+    outline-offset:1px;
+  }
+  input.error{ border-color:var(--coral); }
+
+  .stats{
+    display:flex;
+    gap:0;
+    border:1px solid var(--border);
+    border-radius:14px;
+    overflow:hidden;
+  }
+  .stat{
+    flex:1;
+    padding:20px 22px;
+    border-right:1px solid var(--border);
+  }
+  .stat:last-child{ border-right:none; }
+  .stat-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:28px;
+    font-weight:600;
+  }
+  .stat-label{
+    color:var(--text-muted);
+    font-size:13px;
+    margin-top:4px;
+  }
+
+  .history-list{
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    border-top:1px dashed var(--border);
+  }
+  .history-item{
+    display:flex;
+    justify-content:space-between;
+    padding:12px 2px;
+    border-bottom:1px dashed var(--border);
+    font-size:13px;
+  }
+  .history-item .hi-left{ display:flex; gap:12px; align-items:center; }
+  .history-num{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--teal);
+    min-width:34px;
+  }
+  .history-time{ color:var(--text-muted); font-family:'IBM Plex Mono', monospace; font-size:12px; }
+  .history-empty{ color:var(--text-muted); font-size:14px; padding:14px 0; }
+
+  code.inline{
+    font-family:'IBM Plex Mono', monospace;
+    background:var(--panel-raised);
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:0.9em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">Case study: queues (FIFO)</div>
+  <h1>Technical support desk</h1>
+  <p class="lede">
+    Every ticket enters at the back of the line and leaves from the front, in the
+    same order it arrived. That's the whole rule of a <code class="inline">Queue</code>:
+    first to arrive, first to be served.
+  </p>
+
+  <section>
+    <div class="section-label">Now serving</div>
+    <div class="desk" id="desk"></div>
+  </section>
+
+  <section>
+    <div class="line-header">
+      <div class="section-label" style="margin-bottom:0;">Waiting, in order of arrival</div>
+      <div class="line-direction">front &larr; ... &larr; back</div>
+    </div>
+    <div class="line" id="line"></div>
+  </section>
+
+  <section>
+    <div class="form-panel">
+      <div class="form-title">New ticket</div>
+      <div class="form-grid">
+        <div>
+          <label for="in-customer">Customer</label>
+          <input type="text" id="in-customer" placeholder="Customer name">
+        </div>
+        <div>
+          <label for="in-subject">Subject</label>
+          <input type="text" id="in-subject" placeholder="Reason for the ticket">
+        </div>
+        <div>
+          <label for="in-priority">Priority</label>
+          <select id="in-priority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
+        <button class="btn-secondary" id="btn-add">Add to queue</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section>
+    <div class="section-label">Service history</div>
+    <div class="history-list" id="history"></div>
+  </section>
+
+</div>
+
+<script>
+
+  class Queue {
+    constructor(){ this.items = []; }
+    enqueue(element){ this.items.push(element); }
+    dequeue(){ return this.items.shift(); }
+    front(){ return this.items[0]; }
+    isEmpty(){ return this.items.length === 0; }
+    size(){ return this.items.length; }
+    getAll(){ return [...this.items]; }
+  }
+
+  class TicketSystem {
+    constructor(){
+      this.queue = new Queue();
+      this.served = [];
+      this.idCounter = 1;
+    }
+    submitTicket(customer, subject, priority){
+      const ticket = {
+        id: this.idCounter++,
+        customer,
+        subject,
+        priority,
+        arrivalTime: new Date().toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' })
+      };
+      this.queue.enqueue(ticket);
+      return ticket;
+    }
+    serveNext(){
+      const ticket = this.queue.dequeue();
+      if (ticket) this.served.push(ticket);
+      return ticket;
+    }
+    peekNext(){ return this.queue.front(); }
+    pendingCount(){ return this.queue.size(); }
+    getCurrentQueue(){ return this.queue.getAll(); }
+    getServedHistory(){ return [...this.served]; }
+  }
+
+  const desk = new TicketSystem();
+  let currentTicket = null;
+
+  function pad(n){ return String(n).padStart(3, '0'); }
+
+  function chipClass(priority){
+    if (priority === 'High') return 'high';
+    if (priority === 'Medium') return 'medium';
+    return 'low';
+  }
+
+  function renderDesk(){
+    const el = document.getElementById('desk');
+    if (!currentTicket){
+      el.innerHTML = '<div class="desk-empty">No ticket is being served right now. Call the next one in line or add a new ticket to get started.</div>';
+      return;
+    }
+    const t = currentTicket;
+    el.innerHTML = `
+      <div class="desk-info anim-enter">
+        <div class="ticket-number">#${pad(t.id)}</div>
+        <div class="desk-details">
+          <div class="desk-customer">${t.customer}</div>
+          <div class="desk-subject">${t.subject}</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-serve">Serve next</button>
+    `;
+    document.getElementById('btn-serve').addEventListener('click', serveNext);
+  }
+
+  function renderLine(){
+    const el = document.getElementById('line');
+    const pending = desk.getCurrentQueue();
+    if (pending.length === 0){
+      el.innerHTML = '<div class="line-empty">The queue is empty. No tickets are waiting.</div>';
+      return;
+    }
+    el.innerHTML = pending.map((t, i) => `
+      <div class="ticket ${i === 0 ? 'next-up' : ''} anim-enter">
+        <div class="ticket-num">#${pad(t.id)}</div>
+        <div class="ticket-customer">${t.customer}</div>
+        <div class="ticket-subject">${t.subject}</div>
+        <span class="chip ${chipClass(t.priority)}">${t.priority}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderStats(){
+    const el = document.getElementById('stats');
+    const received = desk.idCounter - 1;
+    const servedCount = desk.served.length;
+    const waiting = desk.pendingCount();
+    el.innerHTML = `
+      <div class="stat"><div class="stat-num">${received}</div><div class="stat-label">Tickets received</div></div>
+      <div class="stat"><div class="stat-num">${servedCount}</div><div class="stat-label">Served</div></div>
+      <div class="stat"><div class="stat-num">${waiting}</div><div class="stat-label">Waiting</div></div>
+    `;
+  }
+
+  function renderHistory(){
+    const el = document.getElementById('history');
+    const list = desk.getServedHistory().slice().reverse();
+    if (list.length === 0){
+      el.innerHTML = '<div class="history-empty">No tickets have been served yet.</div>';
+      return;
+    }
+    const visible = list.slice(0, 6);
+    el.innerHTML = visible.map(t => `
+      <div class="history-item">
+        <div class="hi-left">
+          <span class="history-num">#${pad(t.id)}</span>
+          <span>${t.customer} - ${t.subject}</span>
+        </div>
+        <span class="history-time">${t.arrivalTime}</span>
+      </div>
+    `).join('') + (list.length > 6 ? `<div class="history-item" style="color:var(--text-muted);">and ${list.length - 6} more ticket(s)</div>` : '');
+  }
+
+  function render(){
+    renderDesk();
+    renderLine();
+    renderStats();
+    renderHistory();
+  }
+
+  function serveNext(){
+    if (currentTicket) desk.served.push(currentTicket);
+    currentTicket = desk.queue.dequeue();
+    render();
+  }
+
+  document.getElementById('btn-add').addEventListener('click', () => {
+    const inCustomer = document.getElementById('in-customer');
+    const inSubject = document.getElementById('in-subject');
+    const inPriority = document.getElementById('in-priority');
+
+    const customer = inCustomer.value.trim();
+    const subject = inSubject.value.trim();
+
+    inCustomer.classList.toggle('error', customer === '');
+    inSubject.classList.toggle('error', subject === '');
+    if (customer === '' || subject === '') return;
+
+    desk.submitTicket(customer, subject, inPriority.value);
+    inCustomer.value = '';
+    inSubject.value = '';
+    inPriority.value = 'Medium';
+    inCustomer.focus();
+    render();
+  });
+
+  desk.submitTicket('Ana Torres', "Computer won't turn on", 'High');
+  desk.submitTicket('Luis Gomez', 'Software license error', 'Medium');
+  desk.submitTicket('Marta Ruiz', 'Wi-Fi network configuration', 'Low');
+  desk.submitTicket('Carlos Pena', 'Printer not responding', 'Medium');
+  serveNext();
+</script>
+</body>
+</html>
